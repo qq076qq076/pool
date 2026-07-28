@@ -119,19 +119,24 @@ function setupWorld() {
 }
 
 function ballColor(number) { return number === 0 ? '#f7f7f0' : number === 8 ? '#17191a' : palette[(number - 1) % 7]; }
-function numberTexture(number) {
-  const label = document.createElement('canvas'); label.width = 128; label.height = 128; const ctx = label.getContext('2d');
-  ctx.fillStyle = '#f8f5ea'; ctx.beginPath(); ctx.arc(64, 64, 50, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#d1cec0'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.fillStyle = '#15191a'; ctx.font = '700 58px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(number, 64, 68);
-  const texture = new THREE.CanvasTexture(label); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+function ballTexture(number) {
+  const textureCanvas = document.createElement('canvas'); textureCanvas.width = 512; textureCanvas.height = 256; const ctx = textureCanvas.getContext('2d');
+  ctx.fillStyle = ballColor(number); ctx.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
+  if (ballGroup(number) === 'STRIPES') { ctx.fillStyle = '#faf8ef'; ctx.fillRect(0, 63, textureCanvas.width, 130); }
+  if (number !== 0) {
+    for (const x of [128, 384]) {
+      ctx.fillStyle = '#f8f5ea'; ctx.beginPath(); ctx.arc(x, 128, 43, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#d1cec0'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#15191a'; ctx.font = '700 48px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(number, x, 133);
+    }
+  }
+  const texture = new THREE.CanvasTexture(textureCanvas); texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = THREE.RepeatWrapping; return texture;
 }
 function createBall(number, x, z) {
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, table.radius, z).setLinearDamping(.34).setAngularDamping(4).setCcdEnabled(true));
   body.setEnabledTranslations(true, false, true, false); body.setEnabledRotations(false, false, false, false);
   const collider = world.createCollider(RAPIER.ColliderDesc.ball(table.radius).setRestitution(.93).setFriction(.12).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), body);
-  const material = new THREE.MeshStandardMaterial({ color: ballColor(number), roughness: .22, metalness: .03 });
+  const material = new THREE.MeshStandardMaterial({ map: ballTexture(number), roughness: .22, metalness: .03 });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(table.radius, 28, 20), material); mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
-  if (number !== 0) { const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: numberTexture(number), transparent: true, depthWrite: false })); label.scale.set(.19, .19, 1); label.position.y = .158; mesh.add(label); }
   const item = { number, body, collider, mesh, active: true }; balls.push(item); colliderKinds.set(collider.handle, { type: 'ball', item }); return item;
 }
 
@@ -227,7 +232,14 @@ function finishShot() {
   if (match.phase === 'RESULT') { resultTitle.textContent = `玩家 ${match.winner} 獲勝`; resultMessage.textContent = match.message; openModal(resultModal); }
 }
 
-function syncMeshes() { for (const item of balls.filter((ball) => ball.active)) { const t = item.body.translation(); item.mesh.position.set(t.x, t.y, t.z); } }
+function syncMeshes(delta) {
+  for (const item of balls.filter((ball) => ball.active)) {
+    const t = item.body.translation(); item.mesh.position.set(t.x, t.y, t.z);
+    // Rapier 的垂直軸被鎖定以維持桌面物理；視覺網格依平面速度滾動，讓球號確實隨球旋轉。
+    const velocity = item.body.linvel(); const speed = Math.hypot(velocity.x, velocity.z);
+    if (speed > .01) { const axis = new THREE.Vector3(velocity.z, 0, -velocity.x).normalize(); item.mesh.rotateOnWorldAxis(axis, (speed / table.radius) * delta); }
+  }
+}
 function drawCue() {
   const white = cueBall(); if (!showGuide || (isMoving && !cueAnimation) || !white?.active) { cueGuide.visible = false; return; }
   const t = white.body.translation(); const direction = cueAnimation?.direction ?? lockedDirection ?? new THREE.Vector3(aiming.x - t.x, 0, aiming.z - t.z).normalize(); if (!Number.isFinite(direction.x)) return;
@@ -251,7 +263,7 @@ function updateCueAnimation(delta) {
   const white = cueBall(); const strikePower = cueAnimation.power ** 1.08 * 10.4;
   white.body.setLinvel({ x: cueAnimation.direction.x * strikePower, y: 0, z: cueAnimation.direction.z * strikePower }, true); power = 0; cueAnimation = null; updateHud('球在移動', '本桿事件記錄中…'); playTone(130, .05, 'triangle');
 }
-function animate() { requestAnimationFrame(animate); const delta = clock.getDelta(); updateCueAnimation(delta); stepPhysics(delta); syncMeshes(); drawCue(); renderer.render(scene, camera); }
+function animate() { requestAnimationFrame(animate); const delta = clock.getDelta(); updateCueAnimation(delta); stepPhysics(delta); syncMeshes(delta); drawCue(); renderer.render(scene, camera); }
 
 function openModal(modal) { modal.classList.add('open'); } function closeModal(modal) { modal.classList.remove('open'); }
 function returnToMenu() { paused = false; gameStarted = false; resetGame(); closeModal(pauseModal); closeModal(resultModal); openModal(menuModal); }
