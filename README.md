@@ -2,7 +2,7 @@
 
 ## 線上 Demo
 
-[開啟 GitHub Pages Demo](https://qq076qq076.github.io/pool/)
+[Demo](https://qq076qq076.github.io/pool/)
 
 這個專案旨在開發一款以 3D 視角呈現、平面物理運動的撞球遊戲，重點放在直覺的操作、可玩性與後續擴充能力。
 
