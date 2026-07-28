@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10181a" />
+    <title>Pool — 撞球原型</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Pool 首頁"><span class="brand-dot"></span>POOL</a>
+        <div class="match-status"><span id="phase">準備擊球</span><span class="divider">/</span><span id="player">玩家 1</span><span class="divider">/</span><span id="target">開放球組</span></div>
+        <div class="top-actions"><button class="icon-button" id="pause" type="button">暫停</button><button class="icon-button" id="reset" type="button">重新擺球</button></div>
+      </header>
+      <section class="game-layout" aria-label="撞球遊戲">
+        <section class="table-panel">
+          <canvas id="table" width="1200" height="675" aria-label="撞球桌：移動滑鼠瞄準，按住並往後拉動蓄力後放開擊球"></canvas>
+          <p class="control-hint">左鍵：瞄準與拉桿擊球 · 右鍵拖曳：旋轉視角</p>
+        </section>
+        <aside class="side-panel">
+          <section class="score-card">
+            <p class="eyebrow">LOCAL MATCH</p>
+            <div class="player-row active" id="player-one"><span>01</span><strong>玩家 1</strong><em id="p1-score">0</em></div>
+            <div class="player-row" id="player-two"><span>02</span><strong>玩家 2</strong><em id="p2-score">0</em></div>
+          </section>
+          <section class="power-card">
+            <div class="section-label"><span>擊球力道</span><output id="power-value">0%</output></div>
+            <div class="power-track"><div class="power-fill" id="power-fill"></div></div>
+          </section>
+          <section class="log-card">
+            <div class="section-label"><span>本桿紀錄</span><span class="live-dot">LIVE</span></div>
+            <p id="shot-log">等待第一桿。</p>
+          </section>
+          <section class="prototype-note">
+            <p class="eyebrow">3D PROTOTYPE 0.3</p>
+            <p>Three.js 立體球桌 + Rapier 平面物理：支援球組、犯規、球在手與黑球勝負。</p>
+          </section>
+        </aside>
+      </section>
+    </main>
+    <div class="modal open" id="menu-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <section class="modal-card hero-card">
+        <p class="eyebrow">WEB POOL / 0.3</p><h1 id="menu-title">一桿，剛剛好。</h1>
+        <p>本地雙人 8-ball。輪流擊球、清空你的球組，最後合法打進黑球。</p>
+        <button class="primary-button" id="start-game" type="button">開始對局</button>
+        <button class="text-button" id="open-tutorial" type="button">查看玩法</button>
+      </section>
+    </div>
+    <div class="modal" id="tutorial-modal" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <section class="modal-card"><p class="eyebrow">HOW TO PLAY</p><h2 id="tutorial-title">操作與規則</h2><ol><li>先移動游標瞄準；按住左鍵後往瞄準線反方向拉桿，只控制力道，放開後擊球。</li><li>按住右鍵拖曳可旋轉球桌視角。</li><li>開球只要先碰到目標球即合法；未進球的合法桿會直接換手。</li><li>白球落袋或首碰錯誤時，對手球在手。</li><li>清空實球／條紋球後，合法打進黑球即獲勝。</li></ol><button class="primary-button" data-close="tutorial-modal" type="button">了解</button></section>
+    </div>
+    <div class="modal" id="pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <section class="modal-card compact"><p class="eyebrow">PAUSED</p><h2 id="pause-title">對局暫停</h2><label class="setting"><span>輔助瞄準線</span><input id="guide-toggle" type="checkbox" checked /></label><label class="setting"><span>音效</span><input id="sound-toggle" type="checkbox" checked /></label><button class="primary-button" id="resume-game" type="button">繼續對局</button><button class="text-button" id="menu-game" type="button">回主選單</button></section>
+    </div>
+    <div class="modal" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <section class="modal-card hero-card"><p class="eyebrow">MATCH RESULT</p><h2 id="result-title">對局結束</h2><p id="result-message"></p><button class="primary-button" id="play-again" type="button">再來一局</button><button class="text-button" id="result-menu" type="button">回主選單</button></section>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
